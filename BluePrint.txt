@@ -1,0 +1,222 @@
+Stage 1 — File Scanning & Registry Engine
+Objective
+
+Build the core system that:
+
+-Accepts a directory path
+
+-Scans the directory
+
+-Extracts metadata from every file
+
+-Stores all files in an in-memory registry
+
+-Allows other parts of the engine to access the data
+
+somewhat like this : 
+
+	User Input
+	   │
+	   ▼
+	Program
+	   │
+	   ▼
+	Directory Scanner
+	   │
+	   ▼
+	File Record objects
+	   │
+	   ▼
+	File Registry (List<FileRecord>)
+
+What Stage 1 Must Do
+
+Your program must:
+
+-ask the user for a directory path
+-scan the directory
+-collect file metadata
+-store file metadata in memory
+-display scan results
+
+Class 1 — FileRecord (Data Model)
+
+This class represents one file in the system.
+
+Think of it as a file database row.
+
+Responsibilities
+
+Store metadata about a file.
+
+Properties
+
+You should include:
+
+public class FileRecord
+{
+    public string Name { get; set; }
+
+    public string FullPath { get; set; }
+
+    public string Extension { get; set; }
+
+    public long Size { get; set; }
+
+    public string Directory { get; set; }
+
+    public DateTime CreationTime { get; set; }
+
+    public DateTime LastModified { get; set; }
+}
+
+Class 2 — FileRegistry (In-Memory Database)
+
+This class holds all scanned files.
+
+Instead of printing files immediately, we store them first.
+
+Responsibilities
+
+• store file records
+• allow access to stored files
+• track number of files
+
+Blueprint
+public class FileRegistry
+{
+    private List<FileRecord> files;
+
+    public FileRegistry()
+    {
+        files = new List<FileRecord>();
+    }
+
+    public void AddFile(FileRecord file)
+    {
+        files.Add(file);
+    }
+
+    public List<FileRecord> GetAllFiles()
+    {
+        return files;
+    }
+
+    public int GetTotalFiles()
+    {
+        return files.Count;
+    }
+}
+
+Class 3 — DirectoryScanner (File System Reader)
+
+This class interacts with the actual file system.
+
+It reads directories and creates FileRecord objects.
+
+Responsibilities
+
+• scan directories
+• extract metadata
+• create FileRecord objects
+• add them to registry
+
+Method Design
+
+Your scanner should contain:
+
+Scan(string path)
+CreateFileRecord(FileInfo file)
+Blueprint
+public class DirectoryScanner
+{
+    private FileRegistry registry;
+
+    public DirectoryScanner(FileRegistry registry)
+    {
+        this.registry = registry;
+    }
+
+    public void Scan(string path)
+    {
+        string[] files = Directory.GetFiles(path);
+
+        foreach (string filePath in files)
+        {
+            FileInfo info = new FileInfo(filePath);
+
+            FileRecord record = CreateFileRecord(info);
+
+            registry.AddFile(record);
+        }
+    }
+
+    private FileRecord CreateFileRecord(FileInfo info)
+    {
+        return new FileRecord
+        {
+            Name = info.Name,
+            FullPath = info.FullName,
+            Extension = info.Extension,
+            Size = info.Length,
+            Directory = info.DirectoryName,
+            CreationTime = info.CreationTime,
+            LastModified = info.LastWriteTime
+        };
+    }
+}
+
+Program.cs (Application Entry Point)
+
+This controls the application flow.
+
+Responsibilities
+
+• start engine
+• get user input
+• start scan
+• display results
+
+Program Flow
+Start Program
+   │
+Ask user for directory
+   │
+Create registry
+   │
+Create scanner
+   │
+Scan directory
+   │
+Print results
+Blueprint
+class Program
+{
+    static void Main(string[] args)
+    {
+        Console.WriteLine("Enter directory path:");
+
+        string path = Console.ReadLine();
+
+        if (!Directory.Exists(path))
+        {
+            Console.WriteLine("Directory does not exist.");
+            return;
+        }
+
+        FileRegistry registry = new FileRegistry();
+
+        DirectoryScanner scanner = new DirectoryScanner(registry);
+
+        scanner.Scan(path);
+
+        Console.WriteLine("\nScan complete.");
+
+        Console.WriteLine($"Total files: {registry.GetTotalFiles()}\n");
+
+        foreach (var file in registry.GetAllFiles())
+        {
+            Console.WriteLine($"{file.Name} | {file.Size} bytes | {file.Extension}");
+        }
+    }
+}
