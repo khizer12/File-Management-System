@@ -29,7 +29,7 @@ Installation
 Clone the repository
 
 bash
-git clone https://github.com/yourusername/FMS.git
+git clone https://github.com/khizer12/File-Management-System.git
 cd FMS
 Build the project
 
